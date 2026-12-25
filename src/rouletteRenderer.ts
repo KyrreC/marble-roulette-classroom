@@ -273,6 +273,7 @@ export class RouletteRenderer {
     renderParameters.camera.renderScene(this.ctx, () => {
       this.renderAdBoards(renderParameters.stage);
       this.onBeforeEntities();
+      if (renderParameters.stage.portal) this.renderPortal(renderParameters.stage.portal);
       this.renderEntities(renderParameters.entities);
       this.renderEffects(renderParameters);
       this.renderMarbles(renderParameters);
@@ -288,6 +289,36 @@ export class RouletteRenderer {
 
     this._displayCtx.drawImage(this._sceneCanvas, 0, 0, this._canvas.width, this._canvas.height);
     this.renderAdOverlay(renderParameters);
+  }
+
+  private renderPortal({ entry, exits }: NonNullable<StageDef['portal']>) {
+    const ctx = this.ctx;
+    ctx.save();
+    for (const { x, y, radius, color } of [
+      { ...entry, color: '#ac72ff' },
+      ...exits.map((exit) => ({ ...exit, radius: 0.94 })),
+    ]) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 16;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 0.14;
+      ctx.fillStyle = radius === entry.radius ? '#030109' : 'white';
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.stroke();
+      ctx.rotate(performance.now() / 650);
+      for (let i = 0; i < 3; i++) {
+        ctx.rotate((2 * Math.PI) / 3);
+        ctx.beginPath();
+        ctx.arc(0, 0, radius + 0.28, 0, 1.4);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
   }
 
   private renderEntities(entities: MapEntityState[]) {

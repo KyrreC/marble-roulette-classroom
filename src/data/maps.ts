@@ -4,6 +4,7 @@ import { castleMayhemStage } from './maps/castleMayhem';
 import { chaosFactoryStage } from './maps/chaosFactory';
 import { pirateAdventureHarborStage } from './maps/pirateAdventureHarbor';
 import { springCanyonStage } from './maps/springCanyon';
+import { starPassage } from './maps/starPassage';
 
 export type AdBoard = {
   x: number;
@@ -25,6 +26,10 @@ export type StageDef = {
     downwardImpulse: number;
   };
   effects?: StageEffectDef[];
+  portal?: {
+    entry: { x: number; y: number; radius: number };
+    exits: { x: number; y: number; color: string }[];
+  };
 };
 
 export const stages: StageDef[] = [
@@ -3013,4 +3018,5 @@ export const stages: StageDef[] = [
   springCanyonStage,
   castleMayhemStage,
   pirateAdventureHarborStage,
+  starPassage,
 ];

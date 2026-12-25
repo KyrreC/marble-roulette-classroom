@@ -16,6 +16,8 @@ export interface IPhysics {
   shakeMarble(id: number, rescueLevel?: number): void;
 
   removeMarble(id: number): void;
+  enterPortal(id: number): void;
+  exitPortal(id: number, exit: VectorLike): boolean;
 
   getMarblePosition(id: number): { x: number; y: number; angle: number };
 

@@ -162,6 +162,33 @@ export class Box2dPhysics implements IPhysics {
     }
   }
 
+  enterPortal(id: number) {
+    this.marbleMap[id].SetEnabled(false);
+  }
+
+  exitPortal(id: number, exit: VectorLike) {
+    const body = this.marbleMap[id];
+    // Spread simultaneous arrivals across the mouth rather than stacking bodies.
+    const others = Object.values(this.marbleMap).filter((other) => other !== body && other.IsEnabled());
+    const free = [0, -0.6, 0.6].find((dx) =>
+      others.every((other) => {
+        const p = other.GetPosition();
+        return Math.hypot(p.x - exit.x - dx, p.y - exit.y) > 0.51;
+      })
+    );
+    if (free === undefined) return false;
+    const position = new this.Box2D.b2Vec2(exit.x + free, exit.y);
+    const velocity = new this.Box2D.b2Vec2(0, 7);
+    body.SetTransform(position, 0);
+    body.SetLinearVelocity(velocity);
+    body.SetAngularVelocity(0);
+    body.SetEnabled(true);
+    body.SetAwake(true);
+    this.Box2D.destroy(position);
+    this.Box2D.destroy(velocity);
+    return true;
+  }
+
   removeMarble(id: number): void {
     const marble = this.marbleMap[id];
     if (marble) {

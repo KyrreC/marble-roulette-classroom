@@ -154,6 +154,7 @@ export class Roulette extends EventTarget {
 
     for (let i = 0; i < this._marbles.length; i++) {
       const marble = this._marbles[i];
+      if (this._stage.portal && marble.updatePortal(this._stage.portal, deltaTime)) continue;
       marble.update(deltaTime);
       if (marble.skill === Skills.Impact) {
         this._effects.push(new SkillEffect(marble.x, marble.y));

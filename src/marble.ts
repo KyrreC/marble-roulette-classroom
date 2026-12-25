@@ -30,6 +30,31 @@ export class Marble {
   private antiStuck?: StageDef['antiStuck'];
 
   private physics: IPhysics;
+  private transitMs = 0;
+  private destination?: VectorLike;
+
+  updatePortal(portal: NonNullable<StageDef['portal']>, ms: number) {
+    if (!this.isActive) return false;
+    if (!this.destination) {
+      const { entry, exits } = portal;
+      if (Math.hypot(this.x - entry.x, this.y - entry.y) > entry.radius) return false;
+      this.destination = exits[Math.floor(Math.random() * exits.length)];
+      this.transitMs = 850;
+      this.physics.enterPortal(this.id);
+    }
+    if (this.transitMs <= 0) return false;
+    this.transitMs -= ms;
+    if (this.transitMs <= 0) {
+      if (!this.physics.exitPortal(this.id, this.destination)) {
+        this.transitMs = ms;
+        return true;
+      }
+      this._bestY = this.destination.y;
+      this._stuckTime = 0;
+      this._rescueLevel = 0;
+    }
+    return true;
+  }
 
   id: number;
 
@@ -137,6 +162,7 @@ export class Marble {
     viewPort: { x: number; y: number; w: number; h: number; zoom: number },
     theme: ColorTheme
   ) {
+    if (this.transitMs > 0) return;
     this.theme = theme;
     const viewPortHw = viewPort.w / viewPort.zoom / 2;
     const viewPortHh = viewPort.h / viewPort.zoom / 2;
