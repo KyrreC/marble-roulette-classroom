@@ -31,15 +31,27 @@ export class Marble {
 
   private physics: IPhysics;
   private transitMs = 0;
+  private static readonly travelTime = 1050;
+  private flashMs = 0;
   private destination?: VectorLike;
+
+  get portalEffect() {
+    if (!this.destination || (!this.transitMs && !this.flashMs)) return undefined;
+    return {
+      exit: this.destination,
+      progress: 1 - this.transitMs / Marble.travelTime,
+      flash: this.flashMs / 350,
+    };
+  }
 
   updatePortal(portal: NonNullable<StageDef['portal']>, ms: number) {
     if (!this.isActive) return false;
+    this.flashMs = Math.max(0, this.flashMs - ms);
     if (!this.destination) {
       const { entry, exits } = portal;
       if (Math.hypot(this.x - entry.x, this.y - entry.y) > entry.radius) return false;
       this.destination = exits[Math.floor(Math.random() * exits.length)];
-      this.transitMs = 850;
+      this.transitMs = Marble.travelTime;
       this.physics.enterPortal(this.id);
     }
     if (this.transitMs <= 0) return false;
@@ -49,6 +61,8 @@ export class Marble {
         this.transitMs = ms;
         return true;
       }
+      this.transitMs = 0;
+      this.flashMs = 350;
       this._bestY = this.destination.y;
       this._stuckTime = 0;
       this._rescueLevel = 0;

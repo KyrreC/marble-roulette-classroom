@@ -136,6 +136,7 @@ export class Roulette extends EventTarget {
         stage: this._stage,
         needToZoom: this._goalDist < zoomThreshold,
         targetIndex: Math.max(0, this._winnerRank - this._winners.length),
+        sceneHeight: this._renderer.height,
       });
     }
 

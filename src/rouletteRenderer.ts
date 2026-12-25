@@ -273,8 +273,8 @@ export class RouletteRenderer {
     renderParameters.camera.renderScene(this.ctx, () => {
       this.renderAdBoards(renderParameters.stage);
       this.onBeforeEntities();
-      if (renderParameters.stage.portal) this.renderPortal(renderParameters.stage.portal);
       this.renderEntities(renderParameters.entities);
+      if (renderParameters.stage.portal) this.renderPortal(renderParameters.stage.portal, renderParameters.marbles);
       this.renderEffects(renderParameters);
       this.renderMarbles(renderParameters);
     });
@@ -291,30 +291,76 @@ export class RouletteRenderer {
     this.renderAdOverlay(renderParameters);
   }
 
-  private renderPortal({ entry, exits }: NonNullable<StageDef['portal']>) {
+  private renderPortal({ entry, exits }: NonNullable<StageDef['portal']>, marbles: Marble[]) {
     const ctx = this.ctx;
+    const time = performance.now() / 1000;
     ctx.save();
+    ctx.lineCap = 'round';
     for (const { x, y, radius, color } of [
       { ...entry, color: '#ac72ff' },
-      ...exits.map((exit) => ({ ...exit, radius: 0.94 })),
+      ...exits.map((exit) => ({ ...exit, radius: 1.12 })),
     ]) {
+      const inward = y === entry.y;
       ctx.save();
       ctx.translate(x, y);
       ctx.shadowColor = color;
       ctx.shadowBlur = 16;
       ctx.strokeStyle = color;
       ctx.lineWidth = 0.14;
-      ctx.fillStyle = radius === entry.radius ? '#030109' : 'white';
+      ctx.fillStyle = inward ? '#030109' : 'white';
       ctx.beginPath();
       ctx.arc(0, 0, radius, 0, 2 * Math.PI);
       ctx.fill();
       ctx.stroke();
-      ctx.rotate(performance.now() / 650);
+      ctx.rotate(time * (inward ? -2 : 1.4));
       for (let i = 0; i < 3; i++) {
+        const phase = (time + i / 3) % 1;
+        ctx.globalAlpha = inward ? phase : 1 - phase;
+        ctx.lineWidth = 0.1;
         ctx.rotate((2 * Math.PI) / 3);
         ctx.beginPath();
-        ctx.arc(0, 0, radius + 0.28, 0, 1.4);
+        ctx.arc(0, 0, radius + (inward ? 1 - phase : phase), 0, inward ? 1.85 : Math.PI * 2);
         ctx.stroke();
+      }
+      ctx.restore();
+    }
+    for (const marble of marbles) {
+      const effect = marble.portalEffect;
+      if (!effect) continue;
+      const { exit, progress, flash } = effect;
+      ctx.save();
+      ctx.shadowColor = ctx.fillStyle = ctx.strokeStyle = marble.color;
+      ctx.shadowBlur = 14;
+      const pulse = (x: number, y: number, radius: number, strength: number) => {
+        ctx.globalAlpha = strength;
+        ctx.lineWidth = 0.32 * strength;
+        ctx.beginPath();
+        ctx.arc(x, y, radius + 1 - strength, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      };
+      if (flash) {
+        pulse(exit.x, exit.y, 1.12, flash);
+      } else {
+        const pull = Math.min(1, progress / 0.25);
+        const travel = Math.max(0, (progress - 0.25) / 0.75);
+        if (pull < 1) pulse(entry.x, entry.y, entry.radius, 1 - pull);
+        const x = marble.x + (entry.x - marble.x) * pull + (exit.x - entry.x) * travel;
+        const y = marble.y + (entry.y - marble.y) * pull + (exit.y - entry.y) * travel;
+        if (travel > 0) {
+          const trail = ctx.createLinearGradient(entry.x, entry.y, x, y);
+          trail.addColorStop(0, 'transparent');
+          trail.addColorStop(1, marble.color);
+          ctx.strokeStyle = trail;
+          ctx.lineWidth = 0.17;
+          ctx.beginPath();
+          ctx.moveTo(entry.x, entry.y);
+          ctx.lineTo(x, y);
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.arc(x, y, pull < 1 ? 0.32 - pull * 0.19 : 0.23, 0, Math.PI * 2);
+        ctx.fill();
       }
       ctx.restore();
     }

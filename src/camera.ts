@@ -62,13 +62,15 @@ export class Camera {
     stage,
     needToZoom,
     targetIndex,
+    sceneHeight,
   }: {
     marbles: Marble[];
     stage: StageDef;
     needToZoom: boolean;
     targetIndex: number;
+    sceneHeight: number;
   }) {
-    this._calcTargetPositionAndZoom(marbles, stage, needToZoom, targetIndex);
+    this._calcTargetPositionAndZoom(marbles, stage, needToZoom, targetIndex, sceneHeight);
 
     // interpolate position
     this._position.x = this._interpolation(this.x, this._targetPosition.x);
@@ -78,14 +80,32 @@ export class Camera {
     this._zoom = this._interpolation(this._zoom, this._targetZoom);
   }
 
-  private _calcTargetPositionAndZoom(marbles: Marble[], stage: StageDef, needToZoom: boolean, targetIndex: number) {
+  private _calcTargetPositionAndZoom(
+    marbles: Marble[],
+    stage: StageDef,
+    needToZoom: boolean,
+    targetIndex: number,
+    sceneHeight: number
+  ) {
     if (!this._shouldFollowMarbles) {
       return;
     }
 
     if (marbles.length > 0) {
       const targetMarble = marbles[targetIndex] ? marbles[targetIndex] : marbles[0];
-      this.setPosition(targetMarble.position);
+      const target = targetMarble.position;
+      if (stage.portal && !needToZoom) {
+        const { entry, exits } = stage.portal;
+        const top = Math.min(...exits.map((exit) => exit.y));
+        const center = (top + entry.y) / 2;
+        // Keep both ends in view during a return, then ease back to the selected rank.
+        const blend = Math.min(1, Math.max(0, (Math.min(target.y - top, entry.y - target.y) + 14) / 12));
+        this.setPosition({ x: target.x + (entry.x - target.x) * blend, y: target.y + (center - target.y) * blend });
+        const fit = sceneHeight / (initialZoom * (entry.y - top + 10));
+        this.zoom = 1 - (1 - Math.min(0.88, fit)) * blend;
+        return;
+      }
+      this.setPosition(target);
       if (needToZoom) {
         const goalDist = Math.abs(stage.zoomY - this._position.y);
         this.zoom = Math.max(1, (1 - goalDist / zoomThreshold) * 4);
