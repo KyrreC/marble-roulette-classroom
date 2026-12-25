@@ -3,17 +3,11 @@ import type { RenderParameters } from './rouletteRenderer';
 import type { ColorTheme } from './types/ColorTheme';
 import type { MapEntityState } from './types/MapEntity.type';
 import type { Rect } from './types/rect.type';
-import type { VectorLike } from './types/VectorLike';
 import type { UIObject } from './UIObject';
-import { bound } from './utils/bound.decorator';
 
 export class Minimap implements UIObject {
   private ctx!: CanvasRenderingContext2D;
-  private lastParams: RenderParameters | null = null;
-
-  private _onViewportChangeHandler: ((pos?: VectorLike) => void) | null = null;
   private boundingBox: Rect;
-  private mousePosition: { x: number; y: number } | null = null;
 
   constructor() {
     this.boundingBox = {
@@ -28,34 +22,8 @@ export class Minimap implements UIObject {
     return this.boundingBox;
   }
 
-  onViewportChange(callback: (pos?: VectorLike) => void) {
-    this._onViewportChangeHandler = callback;
-  }
-
   update(): void {
     // nothing to do
-  }
-
-  @bound
-  onMouseMove(e?: { x: number; y: number }) {
-    if (!e) {
-      this.mousePosition = null;
-      if (this._onViewportChangeHandler) {
-        this._onViewportChangeHandler();
-      }
-      return;
-    }
-    if (!this.lastParams) return;
-    this.mousePosition = {
-      x: e.x,
-      y: e.y,
-    };
-    if (this._onViewportChangeHandler) {
-      this._onViewportChangeHandler({
-        x: this.mousePosition.x / 4,
-        y: this.mousePosition.y / 4,
-      });
-    }
   }
 
   render(ctx: CanvasRenderingContext2D, params: RenderParameters) {
@@ -63,8 +31,6 @@ export class Minimap implements UIObject {
     const { stage } = params;
     if (!stage) return;
     this.boundingBox.h = stage.goalY * 4;
-
-    this.lastParams = params;
 
     this.ctx = ctx;
     ctx.save();

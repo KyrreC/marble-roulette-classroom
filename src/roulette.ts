@@ -135,7 +135,7 @@ export class Roulette extends EventTarget {
         marbles: this._marbles,
         stage: this._stage,
         needToZoom: this._goalDist < zoomThreshold,
-        targetIndex: this._winners.length > 0 ? this._winnerRank - this._winners.length : 0,
+        targetIndex: Math.max(0, this._winnerRank - this._winners.length),
       });
     }
 
@@ -250,16 +250,7 @@ export class Roulette extends EventTarget {
 
     this.addUiObject(new RankRenderer());
     this.attachEvent();
-    const minimap = new Minimap();
-    minimap.onViewportChange((pos) => {
-      if (pos) {
-        this._camera.setPosition(pos, false);
-        this._camera.lock(true);
-      } else {
-        this._camera.lock(false);
-      }
-    });
-    this.addUiObject(minimap);
+    this.addUiObject(new Minimap());
     this.fastForwarder = this.createFastForwader();
     this.addUiObject(this.fastForwarder);
     this._stage = stages[0];

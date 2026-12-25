@@ -8,7 +8,6 @@ export class Camera {
   private _targetPosition: VectorLike = { x: 0, y: 0 };
   private _zoom: number = 1;
   private _targetZoom: number = 1;
-  private _locked = false;
   private _shouldFollowMarbles = false;
 
   get zoom() {
@@ -42,10 +41,6 @@ export class Camera {
     return (this._targetPosition = { x: v.x, y: v.y });
   }
 
-  lock(v: boolean) {
-    this._locked = v;
-  }
-
   startFollowingMarbles() {
     this._shouldFollowMarbles = true;
   }
@@ -73,10 +68,7 @@ export class Camera {
     needToZoom: boolean;
     targetIndex: number;
   }) {
-    // set target position
-    if (!this._locked) {
-      this._calcTargetPositionAndZoom(marbles, stage, needToZoom, targetIndex);
-    }
+    this._calcTargetPositionAndZoom(marbles, stage, needToZoom, targetIndex);
 
     // interpolate position
     this._position.x = this._interpolation(this.x, this._targetPosition.x);
